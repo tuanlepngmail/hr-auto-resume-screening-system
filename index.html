@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Screening System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f0c29;
+            --bg-gradient-1: #302b63;
+            --bg-gradient-2: #24243e;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            --primary-accent: #8e2de2;
+            --secondary-accent: #4a00e0;
+            --success-color: #2ecc71;
+            --success-hover: #27ae60;
+            --danger-color: #e74c3c;
+            --text-main: #f8f9fa;
+            --text-muted: #adb5bd;
+            --input-bg: rgba(0, 0, 0, 0.2);
+            --input-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), var(--bg-gradient-1), var(--bg-gradient-2));
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Mysterious background blobs */
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.6;
+            border-radius: 50%;
+        }
+
+        .blob-1 {
+            background: var(--primary-accent);
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            left: -100px;
+        }
+
+        .blob-2 {
+            background: #00d2ff;
+            width: 300px;
+            height: 300px;
+            bottom: -50px;
+            right: -50px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #e0c3fc, #8ec5fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--glass-shadow);
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-accent), #00d2ff);
+            opacity: 0.7;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #e9ecef;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(142, 45, 226, 0.25);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        textarea {
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        /* Drag & Drop Zone */
+        .dropzone {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--primary-accent);
+            background: rgba(142, 45, 226, 0.1);
+        }
+
+        .dropzone-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .dropzone-text {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .dropzone-subtext {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* File Chips */
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+
+        .file-chip {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+            max-width: 250px;
+        }
+
+        .file-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .remove-file {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+        }
+
+        .remove-file:hover {
+            color: #ff6b6b;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary-accent), var(--secondary-accent));
+            box-shadow: 0 4px 15px rgba(142, 45, 226, 0.4);
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 6px 20px rgba(142, 45, 226, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, var(--success-color), var(--success-hover));
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+            display: none;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.5);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            color: #fff;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            display: none;
+            margin-bottom: 2rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .progress-track {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            width: 0%;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+        }
+
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* Table */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(0, 0, 0, 0.2);
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: #e9ecef;
+            white-space: nowrap;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .badge-interview {
+            background: rgba(46, 204, 113, 0.2);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, 0.3);
+        }
+
+        .badge-archive {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+        }
+
+        .badge-na {
+            background: rgba(149, 165, 166, 0.2);
+            color: #95a5a6;
+            border: 1px solid rgba(149, 165, 166, 0.3);
+        }
+        
+        .badge-score {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 500;
+            transform: translateX(150%);
+            transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            border: 1px solid #2ecc71;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border: 1px solid #e74c3c;
+        }
+
+        #resultsCard {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .action-buttons {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="container">
+        <header>
+            <h1>🤖 AI Resume Screening System</h1>
+            <p class="subtitle">Automated intelligent CV analysis and scoring</p>
+        </header>
+
+        <!-- Notification Toast -->
+        <div id="notification" class="notification"></div>
+
+        <!-- Card 1: Hiring Campaign Info -->
+        <div class="glass-card">
+            <h2>🏢 Campaign Details</h2>
+            <div class="form-group">
+                <label for="hiring_campaign">Hiring Campaign Name</label>
+                <input type="text" id="hiring_campaign" placeholder="e.g. Senior Frontend Developer Q3-2026">
+            </div>
+            <div class="form-group">
+                <label for="job_description">Job Description (JD)</label>
+                <textarea id="job_description" rows="6" placeholder="Paste the full job description, requirements, and responsibilities here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="report_recipient_emails">Report Recipient Emails</label>
+                <input type="text" id="report_recipient_emails" placeholder="hr@company.com, manager@company.com (comma-separated)">
+            </div>
+        </div>
+
+        <!-- Card 2: Upload Resumes -->
+        <div class="glass-card" id="uploadCard">
+            <h2>📄 Resumes</h2>
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon">📂</div>
+                <div class="dropzone-text">Drag and drop CVs here or click to upload</div>
+                <div class="dropzone-subtext">Supported formats: PDF, DOCX, TXT</div>
+                <input type="file" id="fileInput" accept=".pdf,.txt,.docx" multiple>
+            </div>
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <!-- Progress Container -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-header">
+                <span id="progressText">Processing: 0/0 resumes</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill pulse" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-primary" id="btnAnalyze">🚀 Start AI Analysis</button>
+            <button class="btn btn-success" id="btnSendReport">📧 Send email report</button>
+            <button class="btn btn-reset" id="btnReset">🔄 Reset</button>
+        </div>
+
+        <!-- Card 3: Results Table -->
+        <div class="glass-card" id="resultsCard">
+            <h2>📊 Screening Results</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="5%">#</th>
+                            <th width="15%">Hiring Position</th>
+                            <th width="15%">Name</th>
+                            <th width="15%">Email</th>
+                            <th width="10%">Compatibility Score</th>
+                            <th width="30%">Assessment Summary</th>
+                            <th width="10%">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <!-- Rows will be added here by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const WEBHOOK_SCREEN_CV_URL = "https://tuanlepn.tino.page/webhook/screen-resume";
+        const WEBHOOK_SEND_REPORT_URL = "https://tuanlepn.tino.page/webhook/resume-screening-report";
+
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListContainer = document.getElementById('fileList');
+        const btnAnalyze = document.getElementById('btnAnalyze');
+        const btnSendReport = document.getElementById('btnSendReport');
+        const btnReset = document.getElementById('btnReset');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressText = document.getElementById('progressText');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressFill = document.getElementById('progressFill');
+        const resultsCard = document.getElementById('resultsCard');
+        const resultsTableBody = document.getElementById('resultsTableBody');
+        const hiringCampaignInput = document.getElementById('hiring_campaign');
+        const jobDescriptionInput = document.getElementById('job_description');
+        const recipientEmailsInput = document.getElementById('report_recipient_emails');
+        const notification = document.getElementById('notification');
+
+        // State
+        let selectedFiles = [];
+        let allResults = [];
+
+        // --- File Upload Logic ---
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Highlight dropzone
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
+        });
+
+        // Handle dropped files
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        });
+
+        // Handle click to select
+        dropzone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+            // Reset input so same files can be selected again if deleted
+            this.value = ''; 
+        });
+
+        function handleFiles(files) {
+            const newFiles = Array.from(files);
+            
+            // Filter valid extensions conceptually (accept attribute handles UI picker)
+            const validFiles = newFiles.filter(file => {
+                const name = file.name.toLowerCase();
+                return name.endsWith('.pdf') || name.endsWith('.docx') || name.endsWith('.txt');
+            });
+
+            if (validFiles.length < newFiles.length) {
+                showNotification('Some files were ignored. Only PDF, DOCX, and TXT are supported.', 'error');
+            }
+
+            // Check for duplicates by name
+            validFiles.forEach(newFile => {
+                if (!selectedFiles.some(f => f.name === newFile.name)) {
+                    selectedFiles.push(newFile);
+                }
+            });
+
+            renderFileList();
+        }
+
+        function renderFileList() {
+            fileListContainer.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'file-chip';
+                chip.innerHTML = `
+                    <span class="file-name" title="${file.name}">${file.name}</span>
+                    <button class="remove-file" data-index="${index}" title="Remove file">&times;</button>
+                `;
+                fileListContainer.appendChild(chip);
+            });
+
+            // Add event listeners to remove buttons
+            document.querySelectorAll('.remove-file').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevent clicking on dropzone
+                    const idx = parseInt(btn.getAttribute('data-index'));
+                    selectedFiles.splice(idx, 1);
+                    renderFileList();
+                });
+            });
+        }
+
+        // --- UI Helpers ---
+
+        function showNotification(message, type = 'success') {
+            notification.textContent = `${type === 'success' ? '✅' : '❌'} ${message}`;
+            notification.className = `notification show ${type}`;
+            
+            setTimeout(() => {
+                notification.className = 'notification';
+            }, 5000);
+        }
+
+        function getBadgeClass(resultStatus) {
+            switch(resultStatus) {
+                case 'Interview': return 'badge-interview';
+                case 'Archive': return 'badge-archive';
+                default: return 'badge-na';
+            }
+        }
+
+        function appendRowToTable(result, index) {
+            resultsCard.style.display = 'block';
+            
+            const tr = document.createElement('tr');
+            
+            // Format score as percentage
+            const scoreFormatted = result.compatibility_score !== undefined 
+                ? (result.compatibility_score * 100).toFixed(0) + '%' 
+                : 'N/A';
+            
+            // Default values if missing
+            const name = result.name || 'N/A';
+            const email = (result.email && result.email !== 'N/A') 
+                ? `<a href="mailto:${result.email}" style="color: #3498db; text-decoration: none;">${result.email}</a>` 
+                : 'N/A';
+            const position = result.hiring_position || 'N/A';
+            const summary = result.assessment_summary || 'No summary provided.';
+            const status = result.result || 'N/A';
+
+            tr.innerHTML = `
+                <td>${index}</td>
+                <td><strong>${position}</strong></td>
+                <td><strong>${name}</strong></td>
+                <td>${email}</td>
+                <td style="text-align:center;"><span class="badge badge-score">${scoreFormatted}</span></td>
+                <td style="line-height: 1.4; color: #d1d8e0;">${summary}</td>
+                <td style="text-align:center;"><span class="badge ${getBadgeClass(status)}">${status}</span></td>
+            `;
+            resultsTableBody.appendChild(tr);
+        }
+
+        function resetUI() {
+            hiringCampaignInput.value = '';
+            jobDescriptionInput.value = '';
+            recipientEmailsInput.value = '';
+            selectedFiles = [];
+            allResults = [];
+            renderFileList();
+            
+            progressContainer.style.display = 'none';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Processing: 0/0 resumes';
+            progressPercent.textContent = '0%';
+
+            resultsCard.style.display = 'none';
+            resultsTableBody.innerHTML = '';
+            
+            btnAnalyze.style.display = 'flex';
+            btnAnalyze.disabled = false;
+            btnAnalyze.innerHTML = '🚀 Start AI Analysis';
+            
+            btnSendReport.style.display = 'none';
+            btnSendReport.disabled = false;
+            btnSendReport.innerHTML = '📧 Send email report';
+        }
+
+        // --- Core Logic ---
+
+        btnAnalyze.addEventListener('click', async () => {
+            const campaign = hiringCampaignInput.value.trim();
+            const jd = jobDescriptionInput.value.trim();
+
+            // 1a. Validate
+            if (!campaign) {
+                showNotification('Please enter a Hiring Campaign Name.', 'error');
+                hiringCampaignInput.focus();
+                return;
+            }
+            if (!jd) {
+                showNotification('Please enter a Job Description.', 'error');
+                jobDescriptionInput.focus();
+                return;
+            }
+            if (selectedFiles.length === 0) {
+                showNotification('Please upload at least one resume file.', 'error');
+                return;
+            }
+
+            // Prepare UI for processing
+            btnAnalyze.disabled = true;
+            btnAnalyze.innerHTML = '⏳ Processing...';
+            resultsTableBody.innerHTML = '';
+            allResults = [];
+            
+            progressContainer.style.display = 'block';
+            progressFill.classList.add('pulse');
+            
+            const total = selectedFiles.length;
+
+            // 1b & 1c. Loop sequentially FOR...OF
+            for (let i = 0; i < total; i++) {
+                const file = selectedFiles[i];
+                
+                // Update progress pre-fetch
+                progressText.textContent = `Processing: ${i + 1}/${total} resumes (${file.name})`;
+                const percent = Math.round((i / total) * 100);
+                progressFill.style.width = `${percent}%`;
+                progressPercent.textContent = `${percent}%`;
+
+                // 1d. Create FormData
+                const formData = new FormData();
+                formData.append('hiring_campaign', campaign);
+                formData.append('job_description', jd);
+                // The webhook uses 'resume_file'
+                formData.append('resume_file', file);
+
+                try {
+                    // Call Webhook
+                    const response = await fetch(WEBHOOK_SCREEN_CV_URL, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const resultData = await response.json();
+                    
+                    // Add result
+                    allResults.push(resultData);
+                    
+                    // Render row
+                    appendRowToTable(resultData, i + 1);
+
+                } catch (error) {
+                    console.error('Error processing file:', file.name, error);
+                    // Add a failed row so the loop continues and user sees error
+                    const errorResult = {
+                        hiring_position: "N/A",
+                        name: file.name,
+                        email: "N/A",
+                        compatibility_score: 0,
+                        assessment_summary: `Error analyzing file: ${error.message}`,
+                        result: "N/A"
+                    };
+                    allResults.push(errorResult);
+                    appendRowToTable(errorResult, i + 1);
+                    showNotification(`Error processing ${file.name}`, 'error');
+                }
+            }
+
+            // 1e. Loop finished
+            progressText.textContent = `Completed: ${total}/${total} resumes analyzed!`;
+            progressFill.style.width = '100%';
+            progressPercent.textContent = '100%';
+            progressFill.classList.remove('pulse');
+
+            btnAnalyze.style.display = 'none';
+            btnSendReport.style.display = 'flex';
+            
+            showNotification('Analysis completed successfully!', 'success');
+        });
+
+        btnSendReport.addEventListener('click', async () => {
+            const campaign = hiringCampaignInput.value.trim();
+            const emails = recipientEmailsInput.value.trim();
+
+            // 2a. Validate
+            if (!emails) {
+                showNotification('Please provide at least one recipient email.', 'error');
+                recipientEmailsInput.focus();
+                return;
+            }
+
+            // 2b. Disable button
+            btnSendReport.disabled = true;
+            btnSendReport.innerHTML = '⏳ Sending Report...';
+
+            try {
+                // 2c. Call Report Webhook
+                const response = await fetch(WEBHOOK_SEND_REPORT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        hiring_campaign: campaign,
+                        report_recipient_emails: emails
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // 2d. Show success notification
+                showNotification('✅ Resume screening results have been emailed to the recipients!', 'success');
+                btnSendReport.innerHTML = '✅ Report Sent!';
+                
+            } catch (error) {
+                console.error('Error sending report:', error);
+                showNotification('Failed to send report. Check console for details.', 'error');
+                btnSendReport.disabled = false;
+                btnSendReport.innerHTML = '📧 Send email report';
+            }
+        });
+
+        // 3. Reset Button
+        btnReset.addEventListener('click', resetUI);
+
+    </script>
+</body>
+</html>
